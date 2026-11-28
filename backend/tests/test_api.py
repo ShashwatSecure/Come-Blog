@@ -3,8 +3,10 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from app import runs, security, store
-from app.config import settings
+from app.core import security
+from app.core.config import settings
+from app.services import runs
+from app.storage import store
 from tests.conftest import make_article
 
 

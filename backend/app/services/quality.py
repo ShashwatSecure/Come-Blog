@@ -2,9 +2,9 @@
 
 import re
 
-from app.config import settings
-from app.domain import LENGTH_PRESETS, Article, QualityCheck, QualityReport, SectionPlan
-from app.textutil import coverage, sentences, topic_relevance, unique_ratio
+from app.core.config import settings
+from app.models.domain import LENGTH_PRESETS, Article, QualityCheck, QualityReport, SectionPlan
+from app.utils.text import coverage, sentences, topic_relevance, unique_ratio
 
 _PREAMBLE_MARKERS = ("here is", "here's", "sure,", "certainly", "as an ai", "in this section")
 

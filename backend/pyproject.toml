@@ -34,9 +34,10 @@ ignore = ["B008"]
 
 [tool.ruff.lint.per-file-ignores]
 # Long lines here are HTML templates, LLM prompts and fixtures; wrapping them hurts readability.
-"app/render.py" = ["E501"]
+"app/services/render.py" = ["E501"]
+"app/services/research.py" = ["E501"]
 "app/graph/nodes.py" = ["E501"]
-"app/security.py" = ["E501"]
+"app/core/security.py" = ["E501"]
 "tests/*" = ["E501"]
 [build-system]
 requires = ["setuptools>=68.0"]

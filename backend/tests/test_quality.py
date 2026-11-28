@@ -1,5 +1,5 @@
-from app import quality
-from app.domain import Section, SectionPlan
+from app.models.domain import Section, SectionPlan
+from app.services import quality
 from tests.conftest import make_article
 
 PLANS = [SectionPlan(heading="Keep a schedule", key_points=["consistent sleep schedules", "internal clock"]),

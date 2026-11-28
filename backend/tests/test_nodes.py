@@ -2,11 +2,11 @@
 
 import pytest
 
-from app.config import settings
-from app.domain import ArticlePlan, QualityReport, SectionPlan
+from app.core.config import settings
 from app.graph import nodes
 from app.graph.build import build_graph
-from app.graph.state import BlogState, LLMReview
+from app.models.domain import ArticlePlan, QualityReport, SectionPlan
+from app.models.graph import BlogState, LLMReview
 
 
 class FakeMessage:

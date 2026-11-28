@@ -9,7 +9,7 @@ from langgraph.errors import GraphBubbleUp
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
-from app import domain
+from app.core.logging import log_event, logging_context
 from app.graph.nodes import (
     assemble_node,
     human_plan_node,
@@ -24,13 +24,17 @@ from app.graph.nodes import (
     write_sections_node,
 )
 from app.graph.state import BlogState
-from app.logging_config import log_event, logging_context
+from app.models import domain
+from app.models import graph as graph_models
 
 # Paused (human-in-the-loop) runs keep their state here, keyed by thread_id = job id.
 # Domain models are allow-listed so the checkpoint serializer may restore them.
+_MODEL_MODULES = (domain, graph_models)
 _CHECKPOINT_TYPES = [
-    (domain.__name__, name) for name, cls in vars(domain).items()
-    if inspect.isclass(cls) and issubclass(cls, BaseModel) and cls.__module__ == domain.__name__
+    (module.__name__, name)
+    for module in _MODEL_MODULES
+    for name, cls in vars(module).items()
+    if inspect.isclass(cls) and issubclass(cls, BaseModel) and cls.__module__ == module.__name__
 ]
 CHECKPOINTER = InMemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=_CHECKPOINT_TYPES))
 

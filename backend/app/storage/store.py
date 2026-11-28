@@ -6,11 +6,11 @@ import shutil
 import threading
 from pathlib import Path
 
-from app import render
-from app.config import settings
-from app.domain import Article, ImageAsset
-from app.images import download_images
-from app.logging_config import log_event
+from app.core.config import settings
+from app.core.logging import log_event
+from app.models.domain import Article, ImageAsset
+from app.services import render
+from app.services.images import download_images
 
 _lock = threading.Lock()
 

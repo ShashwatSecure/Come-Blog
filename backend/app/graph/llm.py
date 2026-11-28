@@ -17,8 +17,8 @@ import threading
 
 from langchain_ollama import ChatOllama
 
-from app.config import settings
-from app.logging_config import log_event
+from app.core.config import settings
+from app.core.logging import log_event
 
 _cache: dict[tuple[str, float, bool | None], ChatOllama] = {}
 _lock = threading.Lock()

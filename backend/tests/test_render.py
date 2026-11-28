@@ -1,5 +1,5 @@
-from app import render
-from app.domain import ImageAsset, Section
+from app.models.domain import ImageAsset, Section
+from app.services import render
 from tests.conftest import make_article
 
 

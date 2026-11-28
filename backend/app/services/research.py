@@ -14,10 +14,10 @@ from urllib.parse import quote
 
 import httpx
 
-from app.config import settings
-from app.domain import ImageAsset, ResearchBundle, Source
-from app.logging_config import log_event
-from app.textutil import clamp_text, significant_tokens
+from app.core.config import settings
+from app.core.logging import log_event
+from app.models.domain import ImageAsset, ResearchBundle, Source
+from app.utils.text import clamp_text, significant_tokens
 
 WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
@@ -27,7 +27,7 @@ _cache: dict[str, tuple[float, ResearchBundle]] = {}
 _cache_lock = threading.Lock()
 _TAG = re.compile(r"<[^>]+>")
 
-
+# wikimedia calls need a user agent 
 def _client() -> httpx.Client:
     return httpx.Client(
         timeout=settings.http_timeout_s,
@@ -159,14 +159,14 @@ def _tavily(topic: str) -> tuple[str, list[Source]]:
 
 # --------------------------------------------------------------------------- Orchestration
 
-
+# deduplicates the sources received from wikipedia as well as wikipedia commons
 def _dedupe(sources: list[Source]) -> list[Source]:
     unique: dict[str, Source] = {}
     for source in sources:
         unique.setdefault(source.url.split("#")[0].rstrip("/").lower(), source)
     return list(unique.values())
 
-
+# stops one worker's exception from reaching the main thread at .result(), and guarantees a valid default so the results dict is always complete.
 def _safely(label: str, fn, default):
     try:
         return fn()
@@ -189,7 +189,8 @@ def research(topic: str) -> ResearchBundle:
     jobs: dict[str, object] = {}
     with ThreadPoolExecutor(max_workers=3) as pool:
         if settings.wikipedia_enabled:
-            jobs["wikipedia"] = pool.submit(_safely, "wikipedia", lambda: _wikipedia(topic), ([], []))
+            # _wikipedia function is passed to the pool but using lambda so that the function is not invoked here but will be invoked by _safely
+            jobs["wikipedia"] = pool.submit(_safely, "wikipedia", lambda: _wikipedia(topic), ([], [])) 
             jobs["commons"] = pool.submit(_safely, "commons", lambda: _commons_images(topic), [])
         if settings.tavily_api_key.strip():
             jobs["tavily"] = pool.submit(_safely, "tavily", lambda: _tavily(topic), ("", []))

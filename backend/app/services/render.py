@@ -10,8 +10,8 @@ import json
 import re
 from email.utils import format_datetime
 
-from app.config import settings
-from app.domain import Article, ImageAsset
+from app.core.config import settings
+from app.models.domain import Article, ImageAsset
 
 esc = html.escape
 

@@ -6,11 +6,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.types import interrupt
-from pydantic import BaseModel, Field
 
-from app import quality, research, store
-from app.config import settings
-from app.domain import (
+from app.core.config import settings
+from app.core.logging import log_event
+from app.graph.llm import get_llm
+from app.graph.state import BlogState
+from app.models.domain import (
     LENGTH_PRESETS,
     Article,
     ArticlePlan,
@@ -19,15 +20,10 @@ from app.domain import (
     SectionDraft,
     SectionPlan,
 )
-from app.graph.llm import get_llm
-from app.graph.state import BlogState, LLMReview
-from app.logging_config import log_event
-from app.textutil import clamp_text, clean_llm_markdown, clean_takeaways, make_slug, normalize_tag
-
-
-class Wrapup(BaseModel):
-    takeaways: list[str] = Field(min_length=3, max_length=5)
-    closing: str
+from app.models.graph import LLMReview, Wrapup
+from app.services import quality, research
+from app.storage import store
+from app.utils.text import clamp_text, clean_llm_markdown, clean_takeaways, make_slug, normalize_tag
 
 
 def _emit(config: dict | None, stage: str, message: str) -> None:

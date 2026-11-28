@@ -42,7 +42,7 @@ def test_missing_post_returns_404_on_every_verb(client):  # noqa: F811
 
 
 def test_delete_is_not_repeatable(client, sources):  # noqa: F811
-    from app import store
+    from app.storage import store
     from tests.conftest import make_article
 
     slug = store.save_article(make_article(sources), []).slug
@@ -61,7 +61,7 @@ def test_delete_is_not_repeatable(client, sources):  # noqa: F811
     ("post", "/blogs", {"topic": "valid topic"}),
 ])
 def test_every_protected_route_requires_the_key(client, monkeypatch, method, path, body):  # noqa: F811
-    from app.config import settings
+    from app.core.config import settings
 
     monkeypatch.setattr(settings, "api_key", "s3cret")
     kwargs = {"json": body} if body is not None else {}
@@ -72,7 +72,7 @@ def test_every_protected_route_requires_the_key(client, monkeypatch, method, pat
 
 
 def test_valid_key_unlocks_routes_and_unknown_ids_still_404(client, monkeypatch):  # noqa: F811
-    from app.config import settings
+    from app.core.config import settings
 
     monkeypatch.setattr(settings, "api_key", "s3cret")
     assert client.get("/jobs/any", headers=KEY).status_code == 404
@@ -81,7 +81,7 @@ def test_valid_key_unlocks_routes_and_unknown_ids_still_404(client, monkeypatch)
 
 
 def test_auth_is_checked_before_validation(client, monkeypatch):  # noqa: F811
-    from app.config import settings
+    from app.core.config import settings
 
     monkeypatch.setattr(settings, "api_key", "s3cret")
     assert client.post("/blogs", json={"topic": "x"}).status_code == 401
@@ -89,14 +89,14 @@ def test_auth_is_checked_before_validation(client, monkeypatch):  # noqa: F811
 
 
 def test_health_is_open_even_with_a_key(client, monkeypatch):  # noqa: F811
-    from app.config import settings
+    from app.core.config import settings
 
     monkeypatch.setattr(settings, "api_key", "s3cret")
     assert client.get("/health").status_code == 200
 
 
 def test_no_key_configured_means_open_access(client, monkeypatch):  # noqa: F811
-    from app.config import settings
+    from app.core.config import settings
 
     monkeypatch.setattr(settings, "api_key", "")
     assert client.get("/posts").status_code == 200

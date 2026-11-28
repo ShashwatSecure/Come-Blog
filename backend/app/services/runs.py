@@ -5,49 +5,21 @@ import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from typing import Literal
 
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command
-from pydantic import BaseModel, Field
 
-from app import research
-from app.config import settings
-from app.domain import Article
+from app.core.config import settings
+from app.core.logging import log_event, logging_context
 from app.graph.build import build_graph, forget_run
 from app.graph.llm import get_llm
 from app.graph.state import BlogState
-from app.logging_config import log_event, logging_context
+from app.models.domain import Article
+from app.models.jobs import Job, JobEvent, PendingInput
+from app.services import research
 
-JobStatus = Literal["queued", "running", "awaiting_input", "done", "failed"]
-InputKind = Literal["plan", "review"]
 # Actions each pause accepts.
 ALLOWED_ACTIONS: dict[str, set[str]] = {"plan": {"continue"}, "review": {"rewrite", "publish"}}
-
-
-class JobEvent(BaseModel):
-    at: float
-    stage: str
-    message: str
-
-
-class PendingInput(BaseModel):
-    kind: InputKind = Field(description="plan: approve/edit the outline. review: act on the evaluator's feedback.")
-    payload: dict = Field(default_factory=dict, description="What the pipeline produced and is asking you about.")
-
-
-class Job(BaseModel):
-    id: str
-    topic: str
-    interactive: bool = False
-    status: JobStatus = "queued"
-    created_at: float = Field(default_factory=time.time)
-    started_at: float | None = None
-    finished_at: float | None = None
-    events: list[JobEvent] = Field(default_factory=list)
-    pending: PendingInput | None = None
-    slug: str | None = None
-    error: str | None = None
 
 
 class QueueFull(Exception):

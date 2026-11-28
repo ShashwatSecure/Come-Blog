@@ -1,8 +1,8 @@
 import pytest
 
-from app import research
-from app.config import settings
-from app.domain import Article, ImageAsset, ResearchBundle, Section, Source
+from app.core.config import settings
+from app.models.domain import Article, ImageAsset, ResearchBundle, Section, Source
+from app.services import research
 
 
 @pytest.fixture(autouse=True)

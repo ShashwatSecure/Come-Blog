@@ -1,4 +1,4 @@
-from app.textutil import (
+from app.utils.text import (
     clamp_text,
     clean_llm_markdown,
     clean_takeaways,

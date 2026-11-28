@@ -8,7 +8,7 @@ from collections import defaultdict, deque
 from fastapi import HTTPException, Request, Security
 from fastapi.security import APIKeyHeader
 
-from app.config import settings
+from app.core.config import settings
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",

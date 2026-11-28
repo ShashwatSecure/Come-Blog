@@ -2,9 +2,9 @@
 
 import pytest
 
-from app import images, research
-from app.config import settings
-from app.domain import ImageAsset
+from app.core.config import settings
+from app.models.domain import ImageAsset
+from app.services import images, research
 
 
 def _wiki_payload():

@@ -6,9 +6,9 @@ from urllib.parse import urlparse
 
 import httpx
 
-from app.config import settings
-from app.domain import ImageAsset
-from app.logging_config import log_event
+from app.core.config import settings
+from app.core.logging import log_event
+from app.models.domain import ImageAsset
 
 ALLOWED_HOSTS = frozenset({"upload.wikimedia.org"})
 _SIGNATURES = {b"\xff\xd8\xff": ".jpg", b"\x89PNG\r\n\x1a\n": ".png"}
