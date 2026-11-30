@@ -31,11 +31,12 @@ def test_openapi_spec_documents_every_route(client):
     assert spec["openapi"].startswith("3.") and spec["info"]["title"] == "Come-Blog API"
     assert client.get("/docs").status_code == 200 and client.get("/redoc").status_code == 200
 
-    expected = {("get", "/health"), ("get", "/ollama/check"), ("post", "/preview"), ("post", "/blogs"), ("get", "/jobs/{job_id}"),
-                ("post", "/jobs/{job_id}/feedback"),
-                ("get", "/posts"), ("get", "/posts/{slug}"), ("get", "/posts/{slug}/markdown"), ("delete", "/posts/{slug}")}
+    expected_legacy = {("get", "/health"), ("get", "/ollama/check"), ("post", "/preview"), ("post", "/blogs"), ("get", "/jobs/{job_id}"),
+                       ("post", "/jobs/{job_id}/feedback"),
+                       ("get", "/posts"), ("get", "/posts/{slug}"), ("get", "/posts/{slug}/markdown"), ("delete", "/posts/{slug}")}
     found = {(method, path) for path, ops in spec["paths"].items() for method in ops}
-    assert found == expected  # the site mount and the redirect stay out of the spec
+    assert expected_legacy <= found  # preserve all legacy endpoints alongside /api/v1
+    assert ("get", "/api/v1/health") in found
 
     for path, ops in spec["paths"].items():
         for method, op in ops.items():

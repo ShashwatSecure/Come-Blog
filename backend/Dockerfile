@@ -11,6 +11,9 @@ RUN useradd --system --uid 10001 --create-home comeblog \
     && mkdir -p /data/output && chown -R comeblog /data
 USER comeblog
 WORKDIR /home/comeblog
+COPY --chown=comeblog alembic.ini ./alembic.ini
+COPY --chown=comeblog migrations ./migrations
+COPY --chown=comeblog app ./app
 VOLUME /data/output
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \

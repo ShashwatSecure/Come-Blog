@@ -10,10 +10,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import images, research, runs
+from app.api.routes import posts, research, runs
+from app.api.v1 import api_v1_router
 from app.core.config import settings
 from app.core.logging import configure_logging, log_event, logging_context
 from app.core.security import SECURITY_HEADERS, SITE_CSP
+from app.infrastructure.database import init_db
 from app.storage import store
 
 configure_logging()
@@ -22,6 +24,8 @@ configure_logging()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings.site_path.mkdir(parents=True, exist_ok=True)
+    settings.storage_path.mkdir(parents=True, exist_ok=True)
+    init_db()
     store.rebuild_site()
     log_event(logging.INFO, "startup", site=str(settings.site_path), auth=bool(settings.api_key))
     yield
@@ -29,16 +33,17 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Come-Blog API",
-    version="1.0.0",
-    description="Local-first blog generator with asynchronous LangGraph-backed article creation.",
+    version="2.0.0",
+    description="Multi-user, knowledge-grounded AI content management and publishing platform.",
     lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_methods=["GET", "POST", "DELETE"],
-    allow_headers=["Content-Type", "X-API-Key", "X-Request-ID"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-API-Key", "X-Request-ID"],
 )
 
 
@@ -70,7 +75,8 @@ async def request_middleware(request: Request, call_next):
 
 app.include_router(research.router)
 app.include_router(runs.router)
-app.include_router(images.router)
+app.include_router(posts.router)
+app.include_router(api_v1_router)
 
 
 @app.get("/", include_in_schema=False)

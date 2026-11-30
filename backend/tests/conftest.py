@@ -1,18 +1,25 @@
 import pytest
 
 from app.core.config import settings
+from app.infrastructure.database import init_db, reset_engine
 from app.models.domain import Article, ImageAsset, ResearchBundle, Section, Source
 from app.services import research
 
 
 @pytest.fixture(autouse=True)
 def isolated_site(tmp_path, monkeypatch):
-    """Every test writes to its own output dir and never touches the network."""
+    """Every test writes to its own output dir and DB and never touches the network."""
     monkeypatch.setattr(settings, "output_dir", str(tmp_path / "output"))
+    monkeypatch.setattr(settings, "storage_dir", str(tmp_path / "storage"))
+    monkeypatch.setattr(settings, "database_url", f"sqlite+pysqlite:///{(tmp_path / 'test.db').as_posix()}")
+    monkeypatch.setattr(settings, "redis_url", "")
     monkeypatch.setattr(settings, "tavily_api_key", "")
     monkeypatch.setattr(settings, "download_images", False)
+    reset_engine()
+    init_db()
     research.clear_cache()
     yield
+    reset_engine()
 
 
 @pytest.fixture

@@ -1,8 +1,36 @@
 # docker compose up --build
-# First run only: docker compose exec ollama ollama pull qwen2.5:3b && docker compose exec ollama ollama pull qwen3:4b
+# First run with local Ollama: docker compose --profile local-ai up --build
+# Then pull models: docker compose exec ollama ollama pull qwen2.5:3b && docker compose exec ollama ollama pull qwen3:4b
 services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-comeblog}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-comeblog}
+      POSTGRES_DB: ${POSTGRES_DB:-comeblog}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-comeblog} -d ${POSTGRES_DB:-comeblog}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   ollama:
     image: ollama/ollama:latest
+    profiles: ["local-ai"]
     volumes:
       - ollama:/root/.ollama
     ports:
@@ -16,23 +44,33 @@ services:
   api:
     build: ./backend
     environment:
-      COMEBLOG_OLLAMA_HOST: http://ollama:11434
+      COMEBLOG_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-comeblog}:${POSTGRES_PASSWORD:-comeblog}@postgres:5432/${POSTGRES_DB:-comeblog}
+      COMEBLOG_REDIS_URL: redis://redis:6379/0
+      COMEBLOG_WORKER_MODE: ${COMEBLOG_WORKER_MODE:-celery}
+      COMEBLOG_OLLAMA_HOST: ${COMEBLOG_OLLAMA_HOST:-http://ollama:11434}
       COMEBLOG_OLLAMA_MODEL: ${COMEBLOG_OLLAMA_MODEL:-qwen2.5:3b}
       COMEBLOG_EVALUATOR_MODEL: ${COMEBLOG_EVALUATOR_MODEL:-qwen3:4b}
+      COMEBLOG_GROQ_API_KEY: ${COMEBLOG_GROQ_API_KEY:-}
+      COMEBLOG_JWT_SECRET_KEY: ${COMEBLOG_JWT_SECRET_KEY:-change-me-in-production}
+      COMEBLOG_ENCRYPTION_KEY: ${COMEBLOG_ENCRYPTION_KEY:-}
       COMEBLOG_CONTACT: ${COMEBLOG_CONTACT:-}
       COMEBLOG_TAVILY_API_KEY: ${COMEBLOG_TAVILY_API_KEY:-}
       COMEBLOG_API_KEY: ${COMEBLOG_API_KEY:-}
       COMEBLOG_BASE_URL: ${COMEBLOG_BASE_URL:-http://localhost:8000}
+      COMEBLOG_CORS_ORIGINS: http://localhost:5173,http://localhost:3000,http://localhost:8501,http://localhost:8000
     volumes:
       - output:/data/output
     ports:
       - "8000:8000"
     depends_on:
-      ollama:
+      postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   ui:
     build: ./ui
+    profiles: ["legacy-ui"]
     environment:
       COMEBLOG_API_BASE: http://api:8000
       COMEBLOG_API_KEY: ${COMEBLOG_API_KEY:-}
@@ -42,5 +80,6 @@ services:
       - api
 
 volumes:
+  pgdata:
   ollama:
   output:
